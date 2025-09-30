@@ -10,7 +10,7 @@ import {
     GUEST_DEVICE_ALREADY_WON_MESSAGE, WELCOME_COUPON_NOTIFICATION_TITLE
 } from '../constants';
 import { AwardedDiscount, RouletteSegment, ViewState, KAIROS_PACKAGE_ID, GuestWinData } from '../types';
-import { SparklesIcon, TicketIcon, GiftIcon, CheckIcon, ShieldCheckIcon, KeyIcon, UserPlusIcon, CalendarDaysIcon } from '../components/Icons';
+import { SparklesIcon, TicketIcon, GiftIcon, CheckIcon, ShieldCheckIcon, KeyIcon, UserPlusIcon, CalendarDaysIcon, ChevronDownIcon } from '../components/Icons';
 import { KAIROS_PACKAGE_DESCRIPTION } from '../constants';
 
 
@@ -187,6 +187,7 @@ const PrizeRoulettePage: React.FC<PrizeRoulettePageProps> = ({
   const [diceFace, setDiceFace] = useState(1);
   const [isDiceRolling, setIsDiceRolling] = useState(false);
   const [diceResultMessage, setDiceResultMessage] = useState<string | null>(null);
+  const [isRulesOpen, setIsRulesOpen] = useState(false);
 
   const rouletteWinners = getRouletteWinners();
 
@@ -690,21 +691,40 @@ const PrizeRoulettePage: React.FC<PrizeRoulettePageProps> = ({
         
         <RouletteRanking winners={rouletteWinners} />
 
-        <div className="mt-12 max-w-xl mx-auto bg-slate-800/70 p-6 rounded-xl shadow-xl border-2 border-slate-700/60">
-          <h4 className="text-lg font-semibold text-sky-300 mb-4 text-center flex items-center justify-center">
-            <ShieldCheckIcon className="w-6 h-6 mr-2 text-sky-400"/> Regras da Sorte KAIROS:
-          </h4>
-          <ul className="space-y-3 text-xs">
-            {rules.map((rule, index) => {
-              const RuleIcon = rule.icon;
-              return (
-                <li key={index} className="flex items-start p-2.5 bg-slate-700/40 rounded-md border border-slate-600/50 hover:shadow-sm">
-                  <RuleIcon className={`w-4 h-4 mr-2.5 mt-0.5 shrink-0 ${rule.iconColor || 'text-sky-400'}`} />
-                  <span className="text-slate-300">{rule.text}</span>
-                </li>
-              );
-            })}
-          </ul>
+        {/* Accordion for Rules */}
+        <div className="mt-12 max-w-xl mx-auto bg-slate-800/70 rounded-xl shadow-xl border-2 border-slate-700/60 overflow-hidden">
+          <button
+            onClick={() => setIsRulesOpen(!isRulesOpen)}
+            className="w-full p-4 flex justify-between items-center text-left hover:bg-slate-700/50 transition-colors"
+            aria-expanded={isRulesOpen}
+            aria-controls="roulette-rules-content"
+          >
+            <h4 className="text-lg font-semibold text-sky-300 flex items-center">
+              <ShieldCheckIcon className="w-6 h-6 mr-2 text-sky-400"/>
+              Ver Regras da Sorte
+            </h4>
+            <ChevronDownIcon className={`w-6 h-6 text-sky-400 transition-transform duration-300 ${isRulesOpen ? 'rotate-180' : ''}`} />
+          </button>
+          <div
+            id="roulette-rules-content"
+            className={`transition-all duration-500 ease-in-out grid ${isRulesOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+          >
+            <div className="overflow-hidden">
+                <div className="p-6 border-t border-slate-700/60">
+                    <ul className="space-y-3 text-xs">
+                        {rules.map((rule, index) => {
+                        const RuleIcon = rule.icon;
+                        return (
+                            <li key={index} className="flex items-start p-2.5 bg-slate-700/40 rounded-md border border-slate-600/50 hover:shadow-sm">
+                            <RuleIcon className={`w-4 h-4 mr-2.5 mt-0.5 shrink-0 ${rule.iconColor || 'text-sky-400'}`} />
+                            <span className="text-slate-300">{rule.text}</span>
+                            </li>
+                        );
+                        })}
+                    </ul>
+                </div>
+            </div>
+          </div>
         </div>
 
       </div>

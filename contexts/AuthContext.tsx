@@ -50,6 +50,7 @@ interface AuthContextType {
 
   updateSpinsFromDiceRoll: (newTotalSpins: number) => void;
   updateUserSettings: (settings: { themeSettings?: Partial<ThemeSettings>; notificationPrefs?: Partial<NotificationPrefs> }) => void;
+  updateUserNickname: (userId: string, newNickname: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -481,6 +482,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
+  const updateUserNickname = async (userId: string, newNickname: string): Promise<{ success: boolean; error?: string }> => {
+    if (!user || user.id !== userId) {
+        return { success: false, error: "Usuário não autenticado." };
+    }
+    if (newNickname.length < 3 || newNickname.length > 15) {
+        return { success: false, error: "O nickname deve ter entre 3 e 15 caracteres." };
+    }
+
+    const storedUsersRaw = safeLocalStorageGetItem('kairosRegisteredUsers');
+    const storedUsers: User[] = JSON.parse(storedUsersRaw || '[]');
+    const isNicknameTaken = storedUsers.some(u => u.nickname.toLowerCase() === newNickname.toLowerCase() && u.id !== userId);
+
+    if (isNicknameTaken) {
+        return { success: false, error: "Este nickname já está em uso. Por favor, escolha outro." };
+    }
+
+    updateCurrentUser({ nickname: newNickname });
+    return { success: true };
+  };
+
   const spinRoulette = async (): Promise<{ prizeSegment: RouletteSegment | null; error?: string; message?: string }> => {
     // setTimeout removed to make the spin feel more immediate.
     // The result display is controlled by the animation timer in PrizeRoulettePage.tsx.
@@ -655,7 +676,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         spinRoulette, getRouletteWinners, addRouletteWinner, claimRoulettePrizeForGuest, getActiveDiscount,
         discountToApplyOnNextPurchase, setDiscountForNextPurchase, setUserDiscountAsClaimed,
         updateSpinsFromDiceRoll,
-        updateUserSettings
+        updateUserSettings,
+        updateUserNickname
     }}>
       {children}
     </AuthContext.Provider>

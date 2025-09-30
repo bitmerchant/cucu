@@ -64,7 +64,7 @@ const NotificationPanel: React.FC<{
   onNavigateToLink: (view: ViewState, params?: any) => void;
 }> = ({ notifications, onClose, onMarkAsRead, onMarkAllAsRead, onNavigateToLink }) => {
   return (
-    <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-slate-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none border border-slate-700 z-50 max-h-[70vh] flex flex-col">
+    <div className="absolute right-0 mt-2 w-[90vw] max-w-md sm:w-96 bg-slate-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none border border-slate-700 z-50 max-h-[70vh] flex flex-col">
       <div className="px-4 py-3 border-b border-slate-700 flex justify-between items-center">
         <h3 className="text-md font-semibold text-sky-400">Suas Notificações</h3>
         <button onClick={onClose} className="text-slate-400 hover:text-slate-200" aria-label="Fechar">
@@ -130,6 +130,7 @@ interface NavbarProps {
 const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentView }) => {
   const { isAuthenticated, user, logout, showAuthModal, showUserProfileModal, markNotificationAsRead, markAllNotificationsAsRead } = useAuth();
   const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
   
   const AVATAR_COMPONENTS_MAP: Record<ProfileAvatarId, React.FC<{className?: string}>> = {
@@ -172,6 +173,15 @@ const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentView }) => {
     }, 0); 
   };
 
+  const handleMobileNav = (view: ViewState, params?: any, sectionId?: string) => {
+    if (sectionId) {
+      handleNavigationAndScroll(sectionId, view);
+    } else {
+      onNavigate(view, params);
+    }
+    setIsMobileMenuOpen(false);
+  };
+
   const handleLogoutClick = () => {
     logout();
     onNavigate('main'); 
@@ -190,84 +200,99 @@ const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentView }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'auto';
+    }
+    return () => {
+      document.body.style.overflow = 'auto';
+    };
+  }, [isMobileMenuOpen]);
+
 
   return (
     <nav className="bg-slate-800/80 backdrop-blur-md shadow-lg sticky top-0 z-50 h-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <a href="#hero" onClick={(e) => {
-            e.preventDefault(); 
-            handleNavigationAndScroll('hero', 'main');
-          }} className="flex items-center" aria-label="KAIROS Prompt Hub - Início">
+          {/* Logo */}
+          <a href="#hero" onClick={(e) => { e.preventDefault(); handleNavigationAndScroll('hero', 'main'); }} className="flex items-center flex-shrink-0" aria-label="KAIROS Prompt Hub - Início">
             <BoltIcon className="h-8 w-8 text-sky-400" />
-            <span className="font-bold text-xl ml-2 text-sky-400">KAIROS Hub</span>
+            <span className="font-bold text-xl ml-2 text-sky-400 hidden sm:inline">KAIROS Hub</span>
           </a>
+
+          {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-1 lg:space-x-1">
-            <NavLink 
-              onClick={() => handleNavigationAndScroll('hero', 'main')} 
-              href="#hero" 
-              isActive={currentView === 'main' && (window.location.hash === '#hero' || !window.location.hash.substring(1))}
-            >
-              Início
-            </NavLink>
-            <NavLink onClick={() => handleNavigationAndScroll('prompts', 'main')} href="#prompts" >Pacote KAIROS</NavLink>
-             <NavLink onClick={() => onNavigate('roulette')} ariaLabel="Roleta KAIROS" isActive={currentView === 'roulette'}>
-              <TicketIcon className="w-4 h-4 mr-1 inline-block" /> Roleta KAIROS
-            </NavLink>
-            <NavLink onClick={() => onNavigate('blogList')} ariaLabel="Centro de Conhecimento" isActive={currentView === 'blogList' || currentView === 'blogPost'}>
-              <BookOpenIcon className="w-4 h-4 mr-1 inline-block" /> Conhecimento
-            </NavLink>
+            <NavLink onClick={() => handleNavigationAndScroll('hero', 'main')} href="#hero" isActive={currentView === 'main'}>Início</NavLink>
+            <NavLink onClick={() => handleNavigationAndScroll('prompts', 'main')} href="#prompts">Pacote KAIROS</NavLink>
+            <NavLink onClick={() => onNavigate('roulette')} ariaLabel="Roleta KAIROS" isActive={currentView === 'roulette'}><TicketIcon className="w-4 h-4 mr-1 inline-block" /> Roleta KAIROS</NavLink>
+            <NavLink onClick={() => onNavigate('blogList')} ariaLabel="Novidades" isActive={currentView === 'blogList' || currentView === 'blogPost'}><BookOpenIcon className="w-4 h-4 mr-1 inline-block" /> Novidades</NavLink>
             <NavLink onClick={() => handleNavigationAndScroll('faq', 'main')} href="#faq">FAQ</NavLink>
-            <NavLink onClick={() => onNavigate('legalDoc', {docId: 'terms'})} ariaLabel="Termos de Responsabilidade e Uso" isActive={false}>Termos</NavLink>
-            <NavLink onClick={() => handleNavigationAndScroll('cta', 'main')} href="#cta" isButton>Adquirir Pacote</NavLink>
+            <NavLink onClick={() => onNavigate('legalDoc', { docId: 'terms' })} ariaLabel="Termos de Responsabilidade e Uso">Termos</NavLink>
           </div>
+
+          {/* Right-side controls: Auth, Notifications, and Mobile Menu Toggle */}
           <div className="flex items-center space-x-2">
             {isAuthenticated && user ? (
               <>
                 <div ref={notificationRef} className="relative">
-                  <button onClick={() => setIsNotificationPanelOpen(!isNotificationPanelOpen)} className="relative p-2 rounded-full text-slate-400 hover:text-white hover:bg-slate-700 transition-colors" aria-label="Notificações">
+                   <button onClick={() => setIsNotificationPanelOpen(!isNotificationPanelOpen)} className="relative p-2 rounded-full text-slate-400 hover:text-white hover:bg-slate-700 transition-colors" aria-label="Notificações">
                       <BellIcon className="w-5 h-5" />
-                      {unreadCount > 0 && (
-                          <span className="absolute top-1 right-1.5 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold">
-                              {unreadCount > 9 ? '9+' : unreadCount}
-                          </span>
-                      )}
+                      {unreadCount > 0 && <span className="absolute top-1 right-1.5 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold">{unreadCount > 9 ? '9+' : unreadCount}</span>}
                   </button>
-                  {isNotificationPanelOpen && (
-                    <NotificationPanel
-                      notifications={currentNotifications} 
-                      onClose={() => setIsNotificationPanelOpen(false)}
-                      onMarkAsRead={markNotificationAsRead}
-                      onMarkAllAsRead={markAllNotificationsAsRead}
-                      onNavigateToLink={onNavigate}
-                    />
-                  )}
+                  {isNotificationPanelOpen && <NotificationPanel notifications={currentNotifications} onClose={() => setIsNotificationPanelOpen(false)} onMarkAsRead={markNotificationAsRead} onMarkAllAsRead={markAllNotificationsAsRead} onNavigateToLink={onNavigate} />}
                 </div>
-                 <button
-                  onClick={showUserProfileModal}
-                  className="flex items-center px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
-                  aria-label="Abrir perfil do usuário"
-                >
-                  <div className="relative mr-2">
-                    <DisplayAvatarComponent className="w-6 h-6 text-sky-400 rounded-full" />
-                    {user.isVip && <span className="absolute bottom-0 right-0 block h-2 w-2 rounded-full bg-green-400 ring-2 ring-slate-800 animate-pulse"></span>}
-                  </div>
+                 <button onClick={showUserProfileModal} className="hidden md:flex items-center px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-700 hover:text-white transition-colors" aria-label="Abrir perfil do usuário">
+                  <div className="relative mr-2"><DisplayAvatarComponent className="w-6 h-6 text-sky-400 rounded-full" />{user.isVip && <span className="absolute bottom-0 right-0 block h-2 w-2 rounded-full bg-green-400 ring-2 ring-slate-800 animate-pulse"></span>}</div>
                   {user.nickname}
                   {user.isVip && <VipBadgeIcon className="w-4 h-4 ml-1 text-amber-400" />}
                   <ChevronDownIcon className="w-4 h-4 ml-1 transition-transform" />
                 </button>
               </>
             ) : (
-              <>
-                <button onClick={() => showAuthModal('login')} className="px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-700 hover:text-white transition-colors" aria-label="Login">
-                  Login
-                </button>
-                <button onClick={() => showAuthModal('register')} className="px-4 py-2 rounded-md text-sm font-semibold bg-sky-500 text-white hover:bg-sky-600 transition-colors" aria-label="Cadastre-se">
-                  Cadastre-se
-                </button>
-              </>
+              <div className="hidden md:flex items-center space-x-2">
+                <button onClick={() => showAuthModal('login')} className="px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-700 hover:text-white transition-colors" aria-label="Login">Login</button>
+                <button onClick={() => showAuthModal('register')} className="px-4 py-2 rounded-md text-sm font-semibold bg-sky-500 text-white hover:bg-sky-600 transition-colors" aria-label="Cadastre-se">Cadastre-se</button>
+              </div>
             )}
+             {/* Mobile Menu Button */}
+            <div className="md:hidden flex items-center">
+              <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-slate-700 transition-colors" aria-label="Abrir menu">
+                {isMobileMenuOpen ? (
+                  <svg className="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                ) : (
+                  <svg className="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16m-7 6h7" /></svg>
+                )}
+              </button>
+            </div>
           </div>
+        </div>
+      </div>
+
+       {/* Mobile Menu Panel */}
+      <div className={`fixed top-16 left-0 w-full h-[calc(100vh-4rem)] bg-slate-900/95 backdrop-blur-lg z-40 transition-transform duration-300 ease-in-out md:hidden ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex flex-col items-center justify-center h-full space-y-4 p-6">
+            <a onClick={() => handleMobileNav('main', undefined, 'hero')} className="text-2xl text-slate-200 hover:text-sky-400 transition-colors py-2">Início</a>
+            <a onClick={() => handleMobileNav('main', undefined, 'prompts')} className="text-2xl text-slate-200 hover:text-sky-400 transition-colors py-2">Pacote KAIROS</a>
+            <a onClick={() => handleMobileNav('roulette')} className="text-2xl text-slate-200 hover:text-sky-400 transition-colors py-2">Roleta KAIROS</a>
+            <a onClick={() => handleMobileNav('blogList')} className="text-2xl text-slate-200 hover:text-sky-400 transition-colors py-2">Novidades</a>
+            <a onClick={() => handleMobileNav('main', undefined, 'faq')} className="text-2xl text-slate-200 hover:text-sky-400 transition-colors py-2">FAQ</a>
+            <a onClick={() => handleMobileNav('legalDoc', { docId: 'terms' })} className="text-2xl text-slate-200 hover:text-sky-400 transition-colors py-2">Termos</a>
+
+            <div className="pt-8 w-full max-w-xs">
+              {isAuthenticated && user ? (
+                  <button onClick={() => { showUserProfileModal(); setIsMobileMenuOpen(false); }} className="w-full flex items-center justify-center px-4 py-3 mb-3 text-lg font-semibold rounded-md bg-slate-700 text-white hover:bg-slate-600 transition-colors">
+                      <div className="relative mr-2"><DisplayAvatarComponent className="w-7 h-7 text-sky-400 rounded-full" /></div>
+                      Ver Perfil
+                  </button>
+              ) : (
+                <div className="space-y-3">
+                    <button onClick={() => { showAuthModal('login'); setIsMobileMenuOpen(false); }} className="w-full px-6 py-3 text-lg font-semibold rounded-md bg-slate-700 text-white hover:bg-slate-600 transition-colors">Login</button>
+                    <button onClick={() => { showAuthModal('register'); setIsMobileMenuOpen(false); }} className="w-full px-6 py-3 text-lg font-semibold rounded-md bg-sky-500 text-white hover:bg-sky-600 transition-colors">Cadastre-se</button>
+                </div>
+              )}
+            </div>
         </div>
       </div>
     </nav>

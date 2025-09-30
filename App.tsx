@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
-import NewsSection from './components/NewsSection'; // Added
 import PromptsSection from './components/PromptsSection';
 import HowItWorksSection from './components/HowItWorksSection';
 import SimulatedAIChatSection from './components/SimulatedAIChatSection'; // Added
@@ -265,7 +264,6 @@ const AppContent: React.FC = () => {
             <HowItWorksSection />
             <PromptsSection onPurchasePackage={initiateKairosPackagePurchase} />
             <RouletteInfoSection onNavigate={handleNavigate} /> 
-            {isAuthenticated && <NewsSection onShowChangelog={() => setIsChangelogModalOpen(true)} />}
             <FAQSection />
             <TermsSection onNavigate={handleNavigate}/>
             <CallToActionSection onPurchasePackage={initiateKairosPackagePurchase} />

@@ -272,9 +272,61 @@ const VipTab: React.FC<{ user: User; updateUserSettings: (settings: { themeSetti
 interface ConfiguracoesTabProps {
   user: User;
   updateUserProfileAvatar: (userId: string, iconId: ProfileAvatarId | null, customImageUrl: string | null) => Promise<boolean>;
+  updateUserNickname: (userId: string, newNickname: string) => Promise<{ success: boolean; error?: string }>;
 }
 
-const ConfiguracoesTab: React.FC<ConfiguracoesTabProps> = ({ user, updateUserProfileAvatar }) => {
+const NicknameChanger: React.FC<{ user: User, onUpdate: (userId: string, newNickname: string) => Promise<{ success: boolean; error?: string }> }> = ({ user, onUpdate }) => {
+    const [newNickname, setNewNickname] = useState(user.nickname);
+    const [isEditing, setIsEditing] = useState(false);
+    const [status, setStatus] = useState<{ type: 'idle' | 'saving' | 'saved' | 'error', message?: string }>({ type: 'idle' });
+
+    const handleSave = async () => {
+        if (newNickname === user.nickname) {
+            setIsEditing(false);
+            return;
+        }
+        setStatus({ type: 'saving' });
+        const result = await onUpdate(user.id, newNickname);
+        if (result.success) {
+            setStatus({ type: 'saved', message: 'Nickname atualizado com sucesso!' });
+            setTimeout(() => {
+                setStatus({ type: 'idle' });
+                setIsEditing(false);
+            }, 2000);
+        } else {
+            setStatus({ type: 'error', message: result.error || 'Ocorreu um erro.' });
+        }
+    };
+
+    if (!isEditing) {
+        return (
+            <div className="flex items-center justify-between p-3 rounded-md bg-slate-700 hover:bg-slate-600 transition-colors">
+                <span className="text-sm text-slate-300">Nickname: <span className="font-bold text-white">{user.nickname}</span></span>
+                <button onClick={() => { setIsEditing(true); setStatus({ type: 'idle' }); }} className="text-xs font-semibold text-sky-400 hover:underline">Alterar</button>
+            </div>
+        );
+    }
+
+    return (
+        <div className="p-3 rounded-md bg-slate-700 border border-slate-600">
+            <div className="flex items-center gap-3">
+                <input
+                    type="text"
+                    value={newNickname}
+                    onChange={(e) => setNewNickname(e.target.value)}
+                    className="flex-grow bg-slate-800 border border-slate-600 rounded-md px-2 py-1 text-sm text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                    placeholder="Novo nickname"
+                />
+                <button onClick={handleSave} disabled={status.type === 'saving'} className="px-3 py-1 text-xs font-semibold rounded-md bg-sky-600 hover:bg-sky-700 text-white disabled:opacity-50">Salvar</button>
+                <button onClick={() => setIsEditing(false)} className="px-3 py-1 text-xs font-semibold rounded-md bg-slate-600 hover:bg-slate-500 text-slate-300">Cancelar</button>
+            </div>
+            {status.type === 'error' && <p className="text-xs text-red-400 mt-2">{status.message}</p>}
+            {status.type === 'saved' && <p className="text-xs text-green-400 mt-2">{status.message}</p>}
+        </div>
+    );
+};
+
+const ConfiguracoesTab: React.FC<ConfiguracoesTabProps> = ({ user, updateUserProfileAvatar, updateUserNickname }) => {
   const [selectedAvatar, setSelectedAvatar] = useState(user.profileIconId);
   const [avatarSaveStatus, setAvatarSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
@@ -326,8 +378,8 @@ const ConfiguracoesTab: React.FC<ConfiguracoesTabProps> = ({ user, updateUserPro
       <section>
           <h3 className="text-lg font-semibold text-sky-300 mb-4">Gerenciamento da Conta</h3>
           <div className="space-y-3">
-              <button className="w-full text-left p-3 rounded-md bg-slate-700 hover:bg-slate-600 text-sm text-slate-300 transition-colors">Alterar Nickname (em breve)</button>
-              <button className="w-full text-left p-3 rounded-md bg-slate-700 hover:bg-slate-600 text-sm text-slate-300 transition-colors">Alterar Senha (em breve)</button>
+              <NicknameChanger user={user} onUpdate={updateUserNickname} />
+              <button className="w-full text-left p-3 rounded-md bg-slate-700 hover:bg-slate-600 text-sm text-slate-300 transition-colors opacity-50 cursor-not-allowed" disabled>Alterar Senha (em breve)</button>
           </div>
       </section>
 
@@ -337,7 +389,7 @@ const ConfiguracoesTab: React.FC<ConfiguracoesTabProps> = ({ user, updateUserPro
 
 
 const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onClose, onNavigate, onInitiatePurchase }) => {
-  const { user, logout, updateUserProfileAvatar, setDiscountForNextPurchase, updateUserSettings } = useAuth();
+  const { user, logout, updateUserProfileAvatar, setDiscountForNextPurchase, updateUserSettings, updateUserNickname } = useAuth();
   const { hasPurchasedPackage, getPurchaseDateForUser } = usePurchases(); 
   
   const [activeTab, setActiveTab] = useState<ActiveTab>('meuPerfil');
